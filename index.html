@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>❤️</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;font-family:Arial,sans-serif}
+body{display:grid;place-items:center}
+main{position:relative;width:100%;max-width:720px;height:100vh;height:100dvh;background:#121212;overflow:hidden}
+#carousel{display:flex;width:100%;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;cursor:grab}
+#carousel::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;padding:calc(46px + env(safe-area-inset-top)) 0 calc(40px + env(safe-area-inset-bottom))}
+.slide img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#counter{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top));right:14px;border-radius:999px;padding:6px 11px;background:#000b;color:#fff;font-size:13px;pointer-events:none;font-variant-numeric:tabular-nums}
+#dots{position:absolute;z-index:2;bottom:calc(17px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:center;pointer-events:none}
+.dot{width:6px;height:6px;border-radius:50%;background:#666;transition:background .2s,transform .2s}
+.dot.active{background:#0095f6;transform:scale(1.2)}
+#carousel.dragging{scroll-snap-type:none;cursor:grabbing}
+@media(min-width:721px){main{border-inline:1px solid #262626}}
+@media(prefers-reduced-motion:reduce){.dot{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<div id="counter" aria-hidden="true">1/7</div>
+<div id="carousel" role="region" aria-label="Carrossel de fotos" tabindex="0">
+<div class="slide"><img src="1.jpg" alt="Foto 1 de 7" draggable="false" fetchpriority="high"></div>
+<div class="slide"><img src="2.jpg" alt="Foto 2 de 7" draggable="false" loading="lazy"></div>
+<div class="slide"><img src="3.jpg" alt="Foto 3 de 7" draggable="false" loading="lazy"></div>
+<div class="slide"><img src="4.jpg" alt="Foto 4 de 7" draggable="false" loading="lazy"></div>
+<div class="slide"><img src="5.jpg" alt="Foto 5 de 7" draggable="false" loading="lazy"></div>
+<div class="slide"><img src="6.jpg" alt="Foto 6 de 7" draggable="false" loading="lazy"></div>
+<div class="slide"><img src="7.jpg" alt="Foto 7 de 7" draggable="false" loading="lazy"></div>
+</div>
+<div id="dots" aria-hidden="true"><span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+</main>
+<script>
+const carousel=document.getElementById('carousel'),counter=document.getElementById('counter'),dots=[...document.querySelectorAll('.dot')];
+const total=dots.length;
+let current=0,drag=null,lastWheel=0,width=carousel.clientWidth;
+const clamp=i=>Math.max(0,Math.min(i,total-1));
+function update(){
+ current=clamp(Math.round(carousel.scrollLeft/carousel.clientWidth));
+ counter.textContent=(current+1)+'/'+total;
+ dots.forEach((dot,i)=>dot.classList.toggle('active',i===current));
+}
+function go(i){
+ const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+ carousel.scrollTo({left:clamp(i)*carousel.clientWidth,behavior});
+}
+carousel.addEventListener('scroll',update,{passive:true});
+carousel.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='mouse'||e.button!==0)return;
+ drag={x:e.clientX,left:carousel.scrollLeft};
+ carousel.classList.add('dragging');
+ carousel.setPointerCapture(e.pointerId);
+});
+carousel.addEventListener('pointermove',e=>{
+ if(!drag)return;
+ carousel.scrollLeft=drag.left-(e.clientX-drag.x);
+});
+function stop(){
+ if(!drag)return;
+ const next=clamp(Math.round(carousel.scrollLeft/carousel.clientWidth));
+ drag=null;carousel.classList.remove('dragging');go(next);
+}
+['pointerup','pointercancel','lostpointercapture'].forEach(e=>carousel.addEventListener(e,stop));
+carousel.addEventListener('wheel',e=>{
+ if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||!e.deltaY)return;
+ e.preventDefault();
+ if(Date.now()-lastWheel<450)return;
+ lastWheel=Date.now();go(current+Math.sign(e.deltaY));
+},{passive:false});
+document.addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+ e.preventDefault();go(current+(e.key==='ArrowRight'?1:-1));
+ }
+});
+new ResizeObserver(()=>{
+ const w=carousel.clientWidth;
+ if(w!==width){const index=clamp(Math.round(carousel.scrollLeft/width));width=w;carousel.scrollTo({left:index*w,behavior:'instant'});update();}
+}).observe(carousel);
+update();
+</script>
+</body>
+</html>
